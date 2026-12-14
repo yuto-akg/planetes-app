@@ -61,6 +61,17 @@ const NAV_FIELDS = {
   speedDegS: byId('nav-speed'), smoothingMs: byId('nav-smoothing'),
 };
 
+// 連動中でも、向きや位置が確かでないあいだは針を止める。その理由を画面に出す言葉。
+const PAUSED = {
+  low_accuracy: 'iPhone の方位の精度が低いので、針を止めています。パソコンや金属から離して、iPhone を8の字に動かしてください。',
+  no_heading: '方位センサーが止まっているので、針を止めています。「設定」の「位置情報とセンサー」を確認してください。',
+  no_position: '現在地が分からないので、針を止めています。',
+  stale_position: '現在地の更新を待っています。それまで針を止めています。',
+  no_destination: '目的地がないので、針を止めています。「スポット」で選んでください。',
+  near_destination: '目的地のすぐ近くなので、針を止めています。',
+  out_of_range: '針が届かない向きなので、止めています。',
+};
+
 const randomId = () => {
   const bytes = new Uint8Array(4);
   crypto.getRandomValues(bytes);
@@ -188,11 +199,12 @@ function refresh(note) {
   ui.status.dataset.error = String(Boolean(note) && !connected);
   // つながった先は中継サーバーまで。本体に届いたかは分からないので「本体につながった」とは書かない。
   const summary = closing === client && busy ? '切断しています…' : busy && !connected ? 'つないでいます…'
-    : enabled ? '動かないときは、インターネット共有と電源を確認' : connected ? '針を連動できます。' : 'まだつないでいません';
+    : enabled ? PAUSED[lastSent?.s] ?? '動かないときは、インターネット共有と電源を確認' : connected ? '針を連動できます。' : 'まだつないでいません';
   setText(ui.summary, note ?? summary);
   // 思いがけず切れた・つながらないときは、ほかの画面からも分かるようにタブに赤い点を出す。
   ui.summary.dataset.error = ui.status.dataset.error;
-  ui.alert.hidden = ui.status.dataset.error !== 'true';
+  const sensorTrouble = enabled && ['low_accuracy', 'no_heading'].includes(lastSent?.s);
+  ui.alert.hidden = ui.status.dataset.error !== 'true' && !sensorTrouble;
   ui.quick.hidden = !connected;
   // 今できることを1つだけ出す（連動中は「止める」、止まっているときは「開始」）
   ui.quickToggle.hidden = enabled;
@@ -398,7 +410,9 @@ function schedule() {
 function publish(message, info) {
   const payload = JSON.stringify(message);
   lastSentAt = performance.now();
+  const reasonChanged = message.s !== lastSent?.s;
   lastSent = message;
+  if (reasonChanged) refresh();
   client.publish(TOPIC, payload, { qos: 0, retain: false }, (error) => {
     if (error) {
       refresh('送信失敗: ' + (error.message || String(error)));

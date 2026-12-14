@@ -66,7 +66,8 @@ main button, summary { -webkit-user-select: none; user-select: none; -webkit-tou
 .tabbar .ring { stroke: #39393d; }
 .avatar { display: block; width: 27px; height: 27px; border-radius: 50%; overflow: hidden; background: #fff; }
 .avatar svg, .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.alert-dot { position: absolute; top: 9px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; }
+.alert-dot { position: absolute; top: 9px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: #ff3b30; animation: dot-in .2s 2s both; }
+@keyframes dot-in { from { opacity: 0; } } /* 一瞬だけの乱れでは出さない */
 main[data-sub="search"] .tabbar { display: none; }
 
 /* 1段奥の画面 */

@@ -29,7 +29,7 @@ function picture(name) {
   if (!images[name]) {
     images[name] = new Image();
     images[name].onload = paint;
-    images[name].src = './mark1/' + name + '.webp?v=ui3-1';
+    images[name].src = './mark1/' + name + '.webp?v=ui3-2';
   }
   return images[name];
 }
