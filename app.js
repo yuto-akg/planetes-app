@@ -1,7 +1,7 @@
 import { createLocationTracker } from './location.js?v=ui1-2';
 import { updatePosition, showPositionError } from './navigation-ui.js';
 import { formatDms, formatMeters } from './position-display.js?v=ui1-2';
-import { updatePlaceName } from './place-name.js?v=ui2-1';
+import { updatePlaceName } from './place-name.js?v=ui3-1';
 
 const byId = id => document.getElementById(id);
 const once = byId('once');
@@ -9,6 +9,7 @@ const watch = byId('watch');
 const stop = byId('stop');
 const status = byId('status');
 const summary = byId('gps-summary');
+const settingsState = byId('gps-state');
 let mode = 'idle';
 let wantsWatch = true;
 // 起動画面をタップするまでは位置情報を求めない（許可の画面が PLANETES の文字に重ならないように）。
@@ -27,6 +28,7 @@ function showStatus(message, shortMessage, error = false) {
   summary.dataset.error = String(error);
   if (status.textContent !== message) status.textContent = message;
   if (summary.textContent !== shortMessage) summary.textContent = shortMessage;
+  settingsState.textContent = error ? '使えません' : mode === 'watch' ? '動作中' : mode === 'once' ? '取得中' : '停止中';
   // 画面には問題があるときだけ出す（通常の「更新中」などは設定画面の詳細に残す）。
   summary.hidden = !error;
 }

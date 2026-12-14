@@ -3,22 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org wss://rd6ce23e.ala.asia-southeast1.emqxsl.com:8084; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org https://msearch.gsi.go.jp wss://rd6ce23e.ala.asia-southeast1.emqxsl.com:8084; base-uri 'none'; form-action 'none'">
 <title>PLANETES</title>
 <meta name="apple-mobile-web-app-title" content="PLANETES">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=86">
 <link rel="icon" type="image/svg+xml" href="./icon.svg?v=86">
-<link rel="stylesheet" href="./style.css?v=ui2-7">
+<link rel="stylesheet" href="./style.css?v=ui3-1">
+<link rel="stylesheet" href="./pages.css?v=ui3-1">
 <link rel="stylesheet" href="./startup.css?v=ui1-8-scan6">
-<script type="module" src="./startup.js?v=ui2-5"></script>
-<script type="module" src="./app.js?v=ui2-4"></script>
+<script type="module" src="./startup.js?v=ui3-1"></script>
+<script type="module" src="./app.js?v=ui3-1"></script>
 <script defer src="./openlocationcode.js?v=1.0.3"></script>
-<script type="module" src="./favorites-ui.js?v=ui2-4"></script>
-<script type="module" src="./interface.js?v=ui2-7"></script>
+<script type="module" src="./favorites-ui.js?v=ui3-1"></script>
+<script type="module" src="./tabs.js?v=ui3-1"></script>
+<script type="module" src="./settings.js?v=ui3-1"></script>
+<script type="module" src="./device-look.js?v=ui3-1"></script>
+<script type="module" src="./interface.js?v=ui3-1"></script>
 <script defer src="./vendor/mqtt-5.16.1.min.js" integrity="sha384-ilRYg/zm2XqUafLvBoGVk40UfNRnvUkYMy+e/JPo4YgsFR6X9Q3jYEkqFQXquX4r"></script>
-<script type="module" src="./mqtt-link.js?v=ui2-7"></script>
-<script type="module" src="./calibrate.js?v=ui2-7"></script>
-<script type="module" src="./calib-data.js?v=ui2-7"></script>
+<script type="module" src="./mqtt-link.js?v=ui3-1"></script>
+<script type="module" src="./calibrate.js?v=ui3-1"></script>
+<script type="module" src="./calib-data.js?v=ui3-1"></script>
 </head>
 <body>
 <button id="startup" class="startup" type="button" aria-label="PLANETESを起動">
@@ -26,18 +30,14 @@
   <span class="startup-logo" aria-hidden="true"><span>P</span><span>L</span><span>A</span><span>N</span><span>E</span><span>T</span><span>E</span><span>S</span></span>
   <span class="startup-prompt" aria-hidden="true">TAP TO START</span>
 </button>
-<main inert>
-  <header class="topbar">
-    <h1>PLANETES</h1>
-    <button id="open-settings" class="icon-button" type="button" aria-label="設定" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 7h18M3 17h18M8 4v6m8 4v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-    </button>
-  </header>
-  <section class="compass" aria-labelledby="compass-destination">
-    <h2><button id="open-spots" class="destination-picker" type="button" aria-haspopup="dialog">
+<main data-view="compass" data-sub="" inert>
+  <h1 class="sr-only">PLANETES</h1>
+  <section class="page compass" data-page="compass" aria-labelledby="compass-destination">
+    <h2><button id="open-spots" class="destination-picker" type="button">
       <span id="compass-destination">目的地を選ぶ</span><span class="destination-chevron" aria-hidden="true"></span>
       <span class="destination-measure-box" aria-hidden="true"><span id="destination-measure"></span></span>
     </button></h2>
+    <p id="compass-distance" class="distance" aria-label="目的地までの距離">—</p>
     <div class="compass-face" aria-hidden="true">
       <div class="compass-rotor" id="compass-rotor">
         <svg id="compass-dial" class="compass-dial" viewBox="0 0 360 360"></svg>
@@ -52,148 +52,110 @@
       <p class="position-coordinates"><span id="dms-latitude">—</span><span id="dms-longitude">—</span></p>
       <p id="place-name" class="position-place" hidden></p>
       <p class="position-altitude">高度 <span id="current-altitude">—</span></p>
-      <p class="distance"><span id="compass-distance">—</span> <span>球面距離</span></p>
     </section>
     <p id="compass-status" class="status" role="status">コンパスを準備中</p>
     <button class="start" id="start-compass" type="button" hidden>コンパスを使う</button>
     <p id="gps-summary" class="status" role="status" hidden></p>
-    <p id="mqtt-summary" class="status" role="status" hidden></p>
-    <button id="hw-connect" type="button">PLANETES 本体とつなぐ</button>
-    <div id="hw-quick" class="hw-quick" hidden>
-      <button id="hw-toggle" type="button" aria-pressed="false">針の連動を開始</button>
-      <button id="hw-stop" class="accent" type="button">針を止める</button>
-    </div>
   </section>
-</main>
 
-<dialog id="spots-dialog" class="sheet" aria-labelledby="spots-title">
-  <button id="close-spots" class="grab" type="button" aria-label="お気に入りを閉じる"><span class="handle"></span></button>
-  <div class="sheet-header"><button id="back-from-destination" type="button" hidden>‹ 戻る</button><h2 id="spots-title" tabindex="-1" autofocus>目的地を選択</h2><button id="new-spot" class="accent" type="button" hidden>＋ 追加</button></div>
-  <div class="sheet-content">
-    <p id="spot-status" class="status" role="status"></p>
-    <div id="destination-options">
-      <p id="current-destination-full" class="status" hidden></p>
-      <button id="new-temporary" type="button">新しい目的地を指定</button>
-      <button id="browse-favorites" type="button">お気に入りから選択</button>
-      <button id="save-temporary" type="button" class="accent" hidden>使用中の目的地をお気に入りに追加</button>
-    </div>
-    <div id="favorite-browser" hidden>
-      <label class="sr-only" for="spot-search">スポット名で検索</label>
-      <input id="spot-search" type="search" placeholder="スポット名で検索">
-      <ul id="spot-list"></ul>
-      <button id="back-to-options" type="button">目的地の選択に戻る</button>
-    </div>
-    <form id="spot-form" novalidate hidden>
-      <ol class="destination-steps">
-      <li id="map-step"><div class="step-heading">Googleマップで場所を調べる</div>
-      <a class="map-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
-        <svg width="18" height="20" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 17S2 11.3 2 7a6 6 0 0 1 12 0c0 4.3-6 10-6 10Z" fill="none" stroke="currentColor"/><circle cx="8" cy="7" r="2" fill="currentColor"/></svg>
-        Googleマップで場所を探す <span aria-hidden="true">↗</span>
-      </a>
-      <details id="coordinate-help" class="spot-details">
-        <summary><span class="help-icon" aria-hidden="true">?</span>コピー方法を見る</summary>
-        <div class="copy-hint">
-          <h3>Plus Codeって何？</h3>
-          <p>Googleマップに表示される場所のコードです。住所の代わりに場所を指定できます。</p>
-          <p class="hint-note">短いコードの場合は、地域名と都道府県名も一緒にコピーしてください。</p>
-          <dl class="hint-examples">
-            <div><dt>座標の例</dt><dd><code>35.7092, 139.6949</code></dd></div>
-            <div><dt>Plus Codeの例</dt><dd><code>PM45+PP 中野区、東京都</code></dd></div>
-          </dl>
-          <p class="hint-note">どちらも入力形式の見本です。</p>
-        </div>
-        <div class="actions" role="group" aria-label="操作する端末">
-          <button id="help-iphone" type="button" aria-pressed="true">iPhone</button>
-          <button id="help-pc" type="button" aria-pressed="false">PC</button>
-        </div>
-        <div id="help-iphone-steps">
-        <h4>方法A　住所やPlus Codeが見つかるとき</h4>
-        <ol>
-          <li><strong>目的地を検索する</strong><p>Googleマップを開き、「明治大学 中野キャンパス」など、行きたい場所を検索します。</p></li>
-          <li><strong>住所の行を探す</strong><p>検索結果の詳細を開き、位置ピンが目印の住所の行を探します。</p>
-            <p class="help-example"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 17S2 11.3 2 7a6 6 0 0 1 12 0c0 4.3-6 10-6 10Z" fill="none" stroke="currentColor"/><circle cx="8" cy="7" r="2" fill="currentColor"/></svg><span><strong>このマークが目印！</strong><br>東京都中野区中野4丁目21-1</span></p>
-            <p>右に下向き矢印があればタップします。見当たらなければ、場所の情報パネルを上にスワイプして、下にある情報を見ます。</p></li>
-          <li><strong>Plus Codeをコピーする</strong><p>Googleマップに表示されたPlus Codeをコピーします。緯度・経度が表示されていれば、そちらも使えます。</p></li>
-          <li><strong>PLANETESに貼り付ける</strong><p>PLANETESに戻って入力欄に貼り付けます。表示された場所を確認し、目的地に設定します。</p></li>
-        </ol>
-        <h4>方法B　駅などで住所やPlus Codeが見つからないとき</h4>
-        <ol>
-          <li><strong>目的地を検索する</strong><p>Googleマップで「西荻窪駅」など、行きたい場所を検索します。</p></li>
-          <li><strong>地図で位置を確認する</strong><p>駅の入口など、実際に向かいたい位置を見つけます。</p></li>
-          <li><strong>地図を長押しする</strong><p>目的地の近くで、施設名のラベルがない地点を長押しします。赤いピンが立ち、「指定した地点」などの情報が開きます。</p></li>
-          <li><strong>緯度・経度を探す</strong><p>ピンの詳細情報を開き、下の方にある座標を探します。<code>(35.6587, 139.7453)</code> は形式の例で、西荻窪駅の座標ではありません。</p></li>
-          <li><strong>座標をコピーして貼り付ける</strong><p>表示された座標をコピーし、PLANETESの入力欄にカッコ付きのまま貼り付けます。</p></li>
-        </ol>
-        <p class="status">表示されるのは赤いピンを立てた地点の座標です。目的地から離れないよう、施設の中心や使いたい入口の近くにピンを立ててください。</p>
-        </div>
-        <ol id="help-pc-steps" hidden>
-          <li><strong>目的地を検索する</strong><p>Googleマップで行きたい場所を検索します。</p></li>
-          <li><strong>地図で右クリックする</strong><p>目的の地点を右クリックします。</p></li>
-          <li><strong>座標をコピーする</strong><p>メニューに表示された緯度・経度をクリックします。Plus Codeが取得できる場合はそちらも使えます。</p></li>
-          <li><strong>PLANETESに貼り付ける</strong><p>入力欄に貼り付け、表示された座標を確認して設定します。</p></li>
-        </ol>
-        <p class="status">座標とPlus Codeのどちらでも登録できます。両方が表示されている場合は、緯度・経度を使うのがおすすめです。</p>
-        <p class="status">表示やコピー方法は場所やアプリの版で異なります。コピーできない座標は「詳細入力」に転記できます。</p>
-      </details>
-      </li>
-      <li id="name-step"><label class="step-heading"><span id="spot-name-label">目的地名</span><input id="spot-name" placeholder="中野駅" enterkeyhint="done" required></label></li>
-      <li id="coordinates-step">
-      <label class="step-heading" for="spot-coordinates">座標・Plus Codeを貼り付け</label>
-      <textarea id="spot-coordinates" rows="1" placeholder="35.7101, 139.8107 / PM45+PP 中野区、東京都" autocomplete="off" spellcheck="false" aria-describedby="coordinate-order coordinate-preview"></textarea>
-      <p id="coordinate-order" class="status">座標（緯度・経度）またはPlus Codeのどちらかを入力できます。</p>
-      <p id="coordinate-preview" class="status" role="status"></p>
-      <label id="coordinate-confirmation" hidden><input id="confirm-coordinates" type="checkbox">2つの位置が離れていることを確認し、緯度・経度を使う</label>
-      <details id="coordinate-details" class="spot-details">
-        <summary>詳細入力（緯度・経度）</summary>
-        <div class="columns">
-          <label>緯度<input id="spot-latitude" type="text" placeholder="35.7069"></label>
-          <label>経度<input id="spot-longitude" type="text" placeholder="139.6594"></label>
-        </div>
-      </details>
-      </li>
-      </ol>
-      <div class="actions spot-form-actions">
-        <button id="submit-spot" class="accent" type="submit">お気に入りに保存</button>
-        <button id="cancel-spot" type="button">キャンセル</button>
-        <button id="delete-spot" class="accent" type="button" hidden>削除</button>
-      </div>
-    </form>
-  </div>
-</dialog>
+  <section class="page" data-page="spots" aria-labelledby="spots-heading" hidden>
+    <h2 id="spots-heading" class="sr-only" tabindex="-1">スポット</h2>
+    <button class="search-pill" type="button" data-open-sub="search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg><span>ここで検索</span></button>
+    <h3 class="caption">保存したスポット</h3>
+    <p id="spots-message" class="status" role="status"></p>
+    <ul id="spot-list" class="spots"></ul>
+    <button id="new-spot" class="spot" type="button"><span class="spot-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Google マップの座標から追加</span></button>
+  </section>
 
-<dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
-  <div class="sheet-header"><h2 id="settings-title" tabindex="-1" autofocus>設定</h2><button id="close-settings" type="button">完了</button></div>
-  <div class="sheet-content">
-    <section class="setting">
-      <h3>位置情報</h3>
-      <p id="status" class="status" role="status">待機中 · ボタンを押すと位置情報を取得します。</p>
-      <div class="actions">
-        <button id="once" type="button" disabled>現在地を再取得</button>
-        <button id="stop" type="button" disabled>位置情報更新を停止</button>
-        <button id="watch" type="button" disabled>位置情報更新を再開</button>
-      </div>
+  <section class="page" data-page="device" aria-labelledby="device-title" hidden>
+    <h2 id="device-title" class="title" tabindex="-1">デバイス</h2>
+    <button class="device-card" type="button" data-open-sub="look" aria-label="Mark 1 の色を変える"><span class="chip">変更</span><canvas class="device-unit" width="870" height="774"></canvas><b>Mark 1</b><span class="device-kind"></span></button>
+    <button id="hw-connect" class="pill" type="button">つなぐ</button>
+    <div id="hw-quick" hidden>
+      <button id="hw-toggle" class="pill" type="button">針の連動を開始</button>
+      <button id="hw-stop" class="pill quiet" type="button" hidden>針を止める</button>
+    </div>
+    <p id="mqtt-summary" class="status center" role="status"></p>
+    <button id="mqtt-disconnect" class="text-button" type="button" disabled>切断する</button>
+    <section id="connect-guide">
+      <h3 class="caption">つなぎ方</h3>
+      <ol class="steps"><li>iPhone のインターネット共有をオンにする</li><li>Mark 1 の電源を入れる</li><li>「つなぐ」を押す<small>初めてのときは、接続コードを入れます</small></li></ol>
     </section>
-    <section class="setting">
-      <h3>方位センサー</h3>
-      <p id="settings-heading-status" class="status"></p>
-      <p id="heading-accuracy-warning" class="status"></p>
-      <div class="actions">
-        <button id="start-heading" type="button">方位センサーを開始</button>
-        <button id="stop-heading" type="button" disabled>方位センサーを停止</button>
-      </div>
-    </section>
-    <section class="setting mqtt-setting" aria-labelledby="mqtt-title">
-      <h3 id="mqtt-title">ハードウェア連動（実験）</h3>
-      <p id="mqtt-status" class="status" role="status">未接続</p>
-      <p id="connect-saved" class="status"></p>
-      <div class="actions">
-        <button id="mqtt-connect" type="button">接続</button>
-        <button id="mqtt-disconnect" type="button" disabled>切断</button>
-        <button id="connect-change" type="button">接続コードを入力</button>
-        <button id="connect-forget" class="accent" type="button" hidden>接続コードを消す</button>
-      </div>
+  </section>
+
+  <section class="page" data-page="settings" aria-labelledby="settings-title" hidden>
+    <h2 id="settings-title" class="title" tabindex="-1">設定</h2>
+    <div class="profile">
+      <label class="face"><span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#8b8b92"><circle cx="12" cy="9.300" r="4.900"/><path d="M3.200 23.500c.3-5 3.800-7.600 8.800-7.600s8.500 2.600 8.800 7.600V25H3.200z"/></g></svg></span><input id="profile-photo" type="file" accept="image/*" aria-label="アイコンの写真を選ぶ"></label>
+      <p class="status">押すと写真を変えられます</p>
+      <button id="profile-reset" type="button" hidden>元のアイコンに戻す</button>
+      <p id="profile-note" class="status" role="status"></p>
+    </div>
+    <ul class="items">
+      <li><button class="item" type="button" data-open-sub="sensor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m20.500 3.500-7 17-2.600-7.400L3.500 10.500z"/></svg><span>位置情報とセンサー</span><span id="sensor-state" class="value">準備中</span><svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4.500 7.500 7.500L9 19.500"/></svg></button></li>
+      <li><button class="item" type="button" data-open-sub="code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.500" r="4.200"/><path d="m11 12.500 8.500-8.500m-3.300 3.300 3 3"/></svg><span>接続コード</span><span id="connect-saved" class="value">未保存</span><svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4.500 7.500 7.500L9 19.500"/></svg></button></li>
+      <li><button class="item" type="button" data-open-sub="home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M12 8.500v7M8.500 12h7"/></svg><span>ホーム画面に追加する方法</span><svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4.500 7.500 7.500L9 19.500"/></svg></button></li>
+      <li><button class="item" type="button" data-open-sub="faq"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.200"/><path d="M9.500 9.600a2.500 2.500 0 1 1 3.700 2.200c-.9.500-1.200 1-1.200 1.900M12 16.900v.1"/></svg><span>よくある質問</span><svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4.500 7.500 7.500L9 19.500"/></svg></button></li>
+      <li><button id="app-version" class="item" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.200"/><path d="M12 11v5.500M12 7.500v.1"/></svg><span id="version-label">バージョン</span><span class="value">3.1</span></button></li>
+    </ul>
+  </section>
+
+  <section class="page sub" data-sub-page="search" aria-labelledby="sub-search" hidden>
+    <header class="sub-head"><button type="button" data-back aria-label="戻る"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="sub-search" tabindex="-1">場所を検索</h2></header>
+    <form id="search-form" class="search-bar" role="search" novalidate><label class="search-pill"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg><input id="place-query" type="search" placeholder="ここで検索" maxlength="100" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="場所の名前や住所"></label><button id="search-submit" type="submit">検索</button></form>
+    <p id="search-message" class="status" role="status"></p>
+    <ul id="search-results" class="spots"></ul>
+    <p id="search-credit" class="status" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>・出典：<a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener noreferrer">国土地理院</a></p>
+  </section>
+
+  <section class="page sub" data-sub-page="look" aria-labelledby="sub-look" hidden>
+    <header class="sub-head"><button type="button" data-back aria-label="戻る"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="sub-look" tabindex="-1">デバイスを選ぶ</h2></header>
+    <div class="device-card"><canvas id="device-stage" class="device-unit" width="1032" height="918"></canvas><b>Mark 1</b><span class="device-kind"></span></div>
+      <div class="swatches" role="group" aria-label="ボディの色"><span>ボディ</span><div><button type="button" class="black" data-color="body:black" aria-label="ボディ：黒"></button><button type="button" class="white" data-color="body:white" aria-label="ボディ：白"></button></div><span id="body-color" class="value"></span></div>
+      <div class="swatches" role="group" aria-label="文字盤の色"><span>文字盤</span><div><button type="button" class="black" data-color="dial:black" aria-label="文字盤：黒"></button><button type="button" class="white" data-color="dial:white" aria-label="文字盤：白"></button></div><span id="dial-color" class="value"></span></div>
+  </section>
+
+  <section class="page sub" data-sub-page="sensor" aria-labelledby="sub-sensor" hidden>
+    <header class="sub-head"><button type="button" data-back aria-label="戻る"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="sub-sensor" tabindex="-1">位置情報とセンサー</h2></header>
+    <p class="item"><span>位置情報</span><span id="gps-state" class="value">準備中</span></p>
+    <p class="item"><span>方位センサー</span><span id="heading-state" class="value">準備中</span></p>
+    <p id="heading-accuracy-warning" class="status"></p>
+    <button id="resume-sensors" class="pill" type="button" hidden>再開する</button>
+    <p class="note">目的地までの向きと距離を出すために使います。止まったときは、ここから再開できます。</p>
+    <p id="sensor-help" class="note" hidden>再開できないときは、iPhone の「設定」で、Safari の位置情報が許可になっているか確認してください。</p>
+  </section>
+
+  <section class="page sub" data-sub-page="code" aria-labelledby="sub-code" hidden>
+    <header class="sub-head"><button type="button" data-back aria-label="戻る"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="sub-code" tabindex="-1">接続コード</h2></header>
+    <p class="item"><span>状態</span><span id="hw-state" class="value">つながっていません</span></p>
+    <p class="note">デバイスとつなぐためのコードです。この iPhone の中だけに保存します。</p>
+    <button id="connect-change" class="item" type="button"><span>コードを入れる</span><svg class="next" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4.500 7.500 7.500L9 19.500"/></svg></button>
+    <button id="forget-ask" class="item accent" type="button" hidden><span>コードを削除</span></button>
+    <div id="forget-confirm" class="confirm" hidden><p>コードを削除しますか？次につなぐときに、もう一度入れます。</p><div><button id="forget-cancel" type="button">やめる</button><button id="connect-forget" class="accent" type="button">削除する</button></div></div>
+  </section>
+
+  <section class="page sub" data-sub-page="home" aria-labelledby="sub-home" hidden>
+    <header class="sub-head"><button type="button" data-back aria-label="戻る"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="sub-home" tabindex="-1">ホーム画面に追加</h2></header>
+    <p class="note">ふつうのアプリのように、アイコンを押すだけで開けます。</p>
+    <ol class="steps"><li>Safari でこのページを開く</li><li>共有ボタンを押す<small>見当たらないときは「…」の中にあります</small></li><li>「ホーム画面に追加」を選ぶ</li><li>右上の「追加」を押す</li></ol>
+    <p class="note">追加したあと、最初の1回は接続コードやスポットを入れ直すことがあります。</p>
+  </section>
+
+  <section class="page sub" data-sub-page="faq" aria-labelledby="sub-faq" hidden>
+    <header class="sub-head"><button type="button" data-back aria-label="戻る"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="sub-faq" tabindex="-1">よくある質問</h2></header>
+    <details class="faq"><summary>純正コンパスと角度が違うのはなぜ？</summary><p>表している角度が違います。純正は「iPhone が向いている方角」、PLANETES は「iPhone の正面から見た目的地の向き」です。0° なら、目的地は真正面にあります。</p><p>文字盤の向きが少し違うときは、iPhone の「設定」→「コンパス」で「真北を使用」をオンにすると、PLANETES とそろいます。</p></details>
+    <details class="faq"><summary>針が動かないときは？</summary><ol><li>デバイスの電源が入っているか</li><li>iPhone のインターネット共有がオンか</li><li>「デバイス」で針の連動を始めているか</li></ol></details>
+  </section>
+
+  <section class="page sub" data-sub-page="developer" aria-labelledby="sub-developer" hidden>
+    <header class="sub-head"><button type="button" data-back aria-label="戻る"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="sub-developer" tabindex="-1">開発者モード</h2></header>
+    <div id="developer" class="developer">
+      <h4>デバイスとの連動</h4>
+      <p id="mqtt-status" class="status">未接続</p>
+      <button id="mqtt-connect" type="button">つなぐ</button>
       <label class="mqtt-field">接続する実機<select id="hw-mode"><option value="mark1">Mark 1（全方位・回転文字盤）</option><option value="legacy">旧版（正面±30°・FS0403）</option></select></label>
       <label class="mqtt-check"><input id="mqtt-enable" type="checkbox" disabled>角度の送信を有効にする</label>
+      <p id="mqtt-last" class="status"></p>
       <details id="nav-settings" class="spot-details">
         <summary>Mark 1 の校正</summary>
         <p class="status">箱の正面（指標側）をスマホの上端と同じ向きにそろえて使います。送信を始めると、まず中央（指令 90）へ動かしてから追従します。</p>
@@ -251,14 +213,17 @@
         <label class="mqtt-check"><input id="mqtt-invert" type="checkbox">回転方向を反転</label>
         <p class="status">範囲外・方位無効のときは角度を送らず、針は最後の位置で止まります。指令値は常に55〜125に制限します。設定を変えると送信は止まります。</p>
       </details>
-      <p id="mqtt-last" class="status"></p>
-    </section>
-    <div class="setting">
-      <button id="manage-spots" type="button">お気に入りを管理</button>
-      <button id="app-version" type="button">バージョン 1.8</button>
-    </div>
-    <section class="setting" id="developer" hidden>
-      <div class="sheet-header"><h3>開発者モード</h3><button id="disable-developer" type="button">無効にする</button></div>
+      <h4>位置情報とセンサー</h4>
+      <p id="status" class="status">待機中</p>
+      <p id="settings-heading-status" class="status"></p>
+      <div class="actions">
+        <button id="once" type="button" disabled>現在地を再取得</button>
+        <button id="stop" type="button" disabled>位置情報を停止</button>
+        <button id="stop-heading" type="button" disabled>方位センサーを停止</button>
+        <button id="watch" type="button" disabled>位置情報を再開</button>
+        <button id="start-heading" type="button">方位センサーを再開</button>
+      </div>
+      <h4>測定値と診断</h4>
       <p id="compass-build"></p>
       <p id="compass-correction-status" class="status">補正機能を準備中です。</p>
       <dl class="readings">
@@ -276,15 +241,103 @@
       <p class="status">東偏は正、西偏は負。磁北基準の端末方位に足します。</p>
       <pre id="compass-debug"></pre>
       <pre id="app-errors">JavaScriptエラーなし</pre>
-    </section>
+    </div>
+  </section>
+
+  <nav class="tabbar" aria-label="画面の切り替え">
+    <button type="button" data-tab="compass" aria-label="コンパス" aria-current="page"><svg class="icon line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.200"/><path d="m16 8-2.400 5.600L8 16l2.400-5.600z"/></svg><svg class="icon solid" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.200" fill="currentColor"/><path class="cut" d="m16 8-2.400 5.600L8 16l2.400-5.600z"/></svg></button>
+    <button type="button" data-tab="spots" aria-label="スポット"><svg class="icon line" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2s-7-6.2-7-11.4a7 7 0 0 1 14 0c0 5.2-7 11.4-7 11.4z"/><circle cx="12" cy="9.800" r="2.500"/></svg><svg class="icon solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2s-7-6.2-7-11.4a7 7 0 0 1 14 0c0 5.2-7 11.4-7 11.4z" fill="currentColor"/><circle class="cut" cx="12" cy="9.800" r="2"/></svg></button>
+    <button type="button" data-tab="device" aria-label="デバイス"><svg class="icon line" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.800 3h8.400L21 7.800v8.400L16.200 21H7.800L3 16.200V7.800z"/><circle cx="12" cy="12" r="5.400"/></svg><svg class="icon solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.800 3h8.400L21 7.800v8.400L16.200 21H7.800L3 16.200V7.800z" fill="currentColor"/><circle class="ring" cx="12" cy="12" r="5.400"/></svg><span id="device-alert" class="alert-dot" hidden></span></button>
+    <button type="button" data-tab="settings" aria-label="設定"><span class="avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#8b8b92"><circle cx="12" cy="9.300" r="4.900"/><path d="M3.200 23.500c.3-5 3.800-7.600 8.800-7.600s8.500 2.600 8.800 7.600V25H3.200z"/></g></svg></span></button>
+  </nav>
+</main>
+
+<dialog id="spots-dialog" class="sheet destination-screen" aria-labelledby="spots-title">
+  <div class="sheet-header"><button id="back-from-destination" type="button">‹ 戻る</button><h2 id="spots-title" tabindex="-1" autofocus>スポットを追加</h2></div>
+  <div class="sheet-content">
+    <p id="spot-status" class="status" role="status"></p>
+    <form id="spot-form" novalidate>
+      <ol class="destination-steps">
+      <li id="map-step"><div class="step-heading">Googleマップで場所を調べる</div>
+      <a class="map-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
+        <svg width="18" height="20" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 17S2 11.3 2 7a6 6 0 0 1 12 0c0 4.3-6 10-6 10Z" fill="none" stroke="currentColor"/><circle cx="8" cy="7" r="2" fill="currentColor"/></svg>
+        Googleマップで場所を探す <span aria-hidden="true">↗</span>
+      </a>
+      <details id="coordinate-help" class="spot-details">
+        <summary><span class="help-icon" aria-hidden="true">?</span>コピー方法を見る</summary>
+        <div class="copy-hint">
+          <h3>Plus Codeって何？</h3>
+          <p>Googleマップに表示される場所のコードです。住所の代わりに場所を指定できます。</p>
+          <p class="hint-note">短いコードの場合は、地域名と都道府県名も一緒にコピーしてください。</p>
+          <dl class="hint-examples">
+            <div><dt>座標の例</dt><dd><code>35.7092, 139.6949</code></dd></div>
+            <div><dt>Plus Codeの例</dt><dd><code>PM45+PP 中野区、東京都</code></dd></div>
+          </dl>
+          <p class="hint-note">どちらも入力形式の見本です。</p>
+        </div>
+        <div class="actions" role="group" aria-label="操作する端末">
+          <button id="help-iphone" type="button" aria-pressed="true">iPhone</button>
+          <button id="help-pc" type="button" aria-pressed="false">PC</button>
+        </div>
+        <div id="help-iphone-steps">
+        <h4>方法A　住所やPlus Codeが見つかるとき</h4>
+        <ol>
+          <li><strong>目的地を検索する</strong><p>Googleマップを開き、「明治大学 中野キャンパス」など、行きたい場所を検索します。</p></li>
+          <li><strong>住所の行を探す</strong><p>検索結果の詳細を開き、位置ピンが目印の住所の行を探します。</p>
+            <p class="help-example"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 17S2 11.3 2 7a6 6 0 0 1 12 0c0 4.3-6 10-6 10Z" fill="none" stroke="currentColor"/><circle cx="8" cy="7" r="2" fill="currentColor"/></svg><span><strong>このマークが目印！</strong><br>東京都中野区中野4丁目21-1</span></p>
+            <p>右に下向き矢印があればタップします。見当たらなければ、場所の情報パネルを上にスワイプして、下にある情報を見ます。</p></li>
+          <li><strong>Plus Codeをコピーする</strong><p>Googleマップに表示されたPlus Codeをコピーします。緯度・経度が表示されていれば、そちらも使えます。</p></li>
+          <li><strong>PLANETESに貼り付ける</strong><p>PLANETESに戻って入力欄に貼り付けます。表示された場所を確認し、目的地に設定します。</p></li>
+        </ol>
+        <h4>方法B　駅などで住所やPlus Codeが見つからないとき</h4>
+        <ol>
+          <li><strong>目的地を検索する</strong><p>Googleマップで「西荻窪駅」など、行きたい場所を検索します。</p></li>
+          <li><strong>地図で位置を確認する</strong><p>駅の入口など、実際に向かいたい位置を見つけます。</p></li>
+          <li><strong>地図を長押しする</strong><p>目的地の近くで、施設名のラベルがない地点を長押しします。赤いピンが立ち、「指定した地点」などの情報が開きます。</p></li>
+          <li><strong>緯度・経度を探す</strong><p>ピンの詳細情報を開き、下の方にある座標を探します。<code>(35.6587, 139.7453)</code> は形式の例で、西荻窪駅の座標ではありません。</p></li>
+          <li><strong>座標をコピーして貼り付ける</strong><p>表示された座標をコピーし、PLANETESの入力欄にカッコ付きのまま貼り付けます。</p></li>
+        </ol>
+        <p class="status">表示されるのは赤いピンを立てた地点の座標です。目的地から離れないよう、施設の中心や使いたい入口の近くにピンを立ててください。</p>
+        </div>
+        <ol id="help-pc-steps" hidden>
+          <li><strong>目的地を検索する</strong><p>Googleマップで行きたい場所を検索します。</p></li>
+          <li><strong>地図で右クリックする</strong><p>目的の地点を右クリックします。</p></li>
+          <li><strong>座標をコピーする</strong><p>メニューに表示された緯度・経度をクリックします。Plus Codeが取得できる場合はそちらも使えます。</p></li>
+          <li><strong>PLANETESに貼り付ける</strong><p>入力欄に貼り付け、表示された座標を確認して設定します。</p></li>
+        </ol>
+        <p class="status">座標とPlus Codeのどちらでも登録できます。両方が表示されている場合は、緯度・経度を使うのがおすすめです。</p>
+        <p class="status">表示やコピー方法は場所やアプリの版で異なります。コピーできない座標は「詳細入力」に転記できます。</p>
+      </details>
+      </li>
+      <li id="name-step"><label class="step-heading"><span>スポット名</span><input id="spot-name" placeholder="中野駅" enterkeyhint="done" required></label></li>
+      <li id="coordinates-step">
+      <label class="step-heading" for="spot-coordinates">座標・Plus Codeを貼り付け</label>
+      <textarea id="spot-coordinates" rows="1" placeholder="35.7101, 139.8107 / PM45+PP 中野区、東京都" autocomplete="off" spellcheck="false" aria-describedby="coordinate-order coordinate-preview"></textarea>
+      <p id="coordinate-order" class="status">座標（緯度・経度）またはPlus Codeのどちらかを入力できます。</p>
+      <p id="coordinate-preview" class="status" role="status"></p>
+      <label id="coordinate-confirmation" hidden><input id="confirm-coordinates" type="checkbox">2つの位置が離れていることを確認し、緯度・経度を使う</label>
+      <details id="coordinate-details" class="spot-details">
+        <summary>詳細入力（緯度・経度）</summary>
+        <div class="columns">
+          <label>緯度<input id="spot-latitude" type="text" placeholder="35.7069"></label>
+          <label>経度<input id="spot-longitude" type="text" placeholder="139.6594"></label>
+        </div>
+      </details>
+      </li>
+      </ol>
+      <div class="actions spot-form-actions">
+        <button id="submit-spot" class="accent" type="submit">保存して目的地にする</button>
+        <button id="delete-spot" class="accent" type="button" hidden>削除</button>
+      </div>
+    </form>
   </div>
 </dialog>
 <dialog id="connect-dialog" class="sheet" aria-labelledby="connect-title">
-  <div class="sheet-header"><h2 id="connect-title" tabindex="-1" autofocus>PLANETES 本体とつなぐ</h2><button id="connect-close" type="button">あとで</button></div>
+  <div class="sheet-header"><h2 id="connect-title" tabindex="-1" autofocus>デバイスとつなぐ</h2><button id="connect-close" type="button">あとで</button></div>
   <div class="sheet-content">
     <ol class="connect-steps">
       <li>iPhone の「設定」で<strong>「インターネット共有」</strong>をオンにする</li>
-      <li>PLANETES 本体の電源を入れる</li>
+      <li>デバイスの電源を入れる</li>
       <li><label for="mqtt-password"><strong>接続コード</strong>を貼り付ける</label>
         <input id="mqtt-password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-describedby="connect-message connect-note"></li>
     </ol>
@@ -348,11 +401,3 @@
 </dialog>
 </body>
 </html>
-
-
-
-
-
-
-
-

@@ -39,13 +39,12 @@ let model;
 let modelLoading = false;
 let modelError = '';
 let cachedCorrection;
-const build = 'ui1-8';
+const build = 'ui3-1';
 let startupComplete = false;
 const levelDisc = byId('level-disc');
 const destinationPicker = byId('open-spots');
 const destinationMeasure = byId('destination-measure');
 const destinationChevron = destinationPicker.querySelector('.destination-chevron');
-const currentDestinationFull = byId('current-destination-full');
 const detectAlignment = createAlignmentDetector();
 const signalAlignment = createAlignmentFeedback(markerOrbit.querySelector('.destination-marker'));
 let alignmentSample;
@@ -268,6 +267,7 @@ function render() {
     }
   }
   showStatus(notice, error);
+  updateText(byId('heading-state'), sample ? '動作中' : mode === 'idle' ? '停止中' : '準備中');
   updateText(byId('settings-heading-status'), sample ? '方位センサーからデータを受信しています。' : message);
   launch.hidden = !supported || (mode === 'active' && reading?.degrees != null);
   launch.disabled = mode !== 'idle';
@@ -278,8 +278,7 @@ function render() {
     visibleReadings.destination.textContent = destinationName;
     fitDestination();
   }
-  currentDestinationFull.hidden = !route?.destination;
-  updateText(currentDestinationFull, route?.destination ? '使用中　' + destinationName : '');
+  visibleReadings.distance.hidden = !route?.destination;
   updateText(visibleReadings.bearing, route?.bearingText ?? '—');
   updateText(visibleReadings.distance, route?.distanceText ?? '—');
   const rotate = angle !== null;
@@ -294,7 +293,7 @@ function render() {
   // 大きな数字：スマホの正面から時計回りに、目的地まで何度ずれているか（0〜360°）。
   updateText(visibleReadings.needle, rotate ? displayAngle(calculateNeedleAngle(target, -dialRotation)) : '—');
   markerOrbit.hidden = !rotate;
-  const canSignal = rotate && !document.hidden && !document.querySelector('dialog[open]');
+  const canSignal = rotate && !document.hidden && document.querySelector('main').dataset.view === 'compass' && !document.querySelector('dialog[open]');
   if (!canSignal || sample !== alignmentSample) {
     if (detectAlignment(canSignal ? angle : null, performance.now(), route?.destination)) signalAlignment();
     alignmentSample = sample;

@@ -1,5 +1,5 @@
 // 校正データの確認・JSON の書き出しと読み込み・履歴。保存は mqtt-link.js の hw.save（上書き前に履歴へ退避）。
-import { hw } from './mqtt-link.js?v=ui2-7';
+import { hw } from './mqtt-link.js?v=ui3-1';
 import * as C from './calib-store.js?v=nav3-std1';
 
 const LABEL_KEY = 'planetes-nav-unit-label-v1';

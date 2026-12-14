@@ -21,6 +21,7 @@ const MODE_STORAGE_KEY = 'planetes-nav-mode-v1';
 const byId = (id) => document.getElementById(id);
 const ui = {
   status: byId('mqtt-status'),
+  state: byId('hw-state'),
   summary: byId('mqtt-summary'),
   quick: byId('hw-quick'),
   quickToggle: byId('hw-toggle'),
@@ -33,6 +34,9 @@ const ui = {
   change: byId('connect-change'),
   forget: byId('connect-forget'),
   saved: byId('connect-saved'),
+  ask: byId('forget-ask'),
+  guide: byId('connect-guide'),
+  alert: byId('device-alert'),
   connect: byId('mqtt-connect'),
   disconnect: byId('mqtt-disconnect'),
   enable: byId('mqtt-enable'),
@@ -170,12 +174,11 @@ function refresh(note) {
   ui.password.disabled = busy;
   ui.submit.disabled = busy;
   const code = loadCode();
-  ui.change.disabled = busy;
-  ui.change.textContent = code ? '接続コードを変える' : '接続コードを入力';
-  ui.forget.hidden = !code;
-  setText(ui.saved, code ? '接続コード：この iPhone に保存済み' : '接続コード：未入力');
+  ui.ask.hidden = !code;
+  setText(ui.saved, code ? '保存済み' : '未保存');
+  setText(ui.change.firstElementChild, code ? 'コードを変更' : 'コードを入れる');
+  ui.guide.hidden = busy;
   ui.open.hidden = busy;
-  ui.open.textContent = code ? '本体につなぎ直す' : 'PLANETES 本体とつなぐ';
   ui.enable.disabled = !connected;
   ui.enable.checked = enabled;
   ui.legacy.hidden = mode() !== 'legacy';
@@ -185,12 +188,17 @@ function refresh(note) {
   ui.status.dataset.error = String(Boolean(note) && !connected);
   // つながった先は中継サーバーまで。本体に届いたかは分からないので「本体につながった」とは書かない。
   const summary = closing === client && busy ? '切断しています…' : busy && !connected ? 'つないでいます…'
-    : enabled ? '針を連動中 · 動かないときは、インターネット共有と本体の電源を確認してください。' : connected ? '針を連動できます。' : '';
+    : enabled ? '動かないときは、インターネット共有と電源を確認' : connected ? '針を連動できます。' : 'まだつないでいません';
   setText(ui.summary, note ?? summary);
-  ui.summary.hidden = !ui.summary.textContent;
+  // 思いがけず切れた・つながらないときは、ほかの画面からも分かるようにタブに赤い点を出す。
+  ui.summary.dataset.error = ui.status.dataset.error;
+  ui.alert.hidden = ui.status.dataset.error !== 'true';
   ui.quick.hidden = !connected;
-  ui.quickToggle.textContent = enabled ? '連動を一時停止' : '針の連動を開始';
-  ui.quickToggle.setAttribute('aria-pressed', String(enabled));
+  // 今できることを1つだけ出す（連動中は「止める」、止まっているときは「開始」）
+  ui.quickToggle.hidden = enabled;
+  ui.quickStop.hidden = !enabled;
+  setText(ui.state, closing === client && busy ? '切断しています…' : !busy ? 'つながっていません'
+    : !connected ? 'つないでいます…' : enabled ? '針を連動中' : '針を連動できます');
   window.dispatchEvent(new CustomEvent('planetes:hw-state', { detail: { connected, enabled } }));
 }
 
@@ -518,11 +526,7 @@ function connectByHand() {
   else showConnect();
 }
 function showConnect() {
-  const settings = byId('settings-dialog');
-  if (settings.open) {
-    settings.close();
-    settings.classList.remove('sheet-visible');
-  }
+  if (client) disconnect();   // つないだままでは入れ替えられないので、先に切る
   openConnect();
 }
 ui.connect.addEventListener('click', connectByHand);
@@ -544,7 +548,7 @@ ui.forget.addEventListener('click', () => {
   disconnect();
   clearTimeout(retryTimer);
   retryTimer = null;
-  refresh(cleared ? '接続コードをこの iPhone から消しました。' : '接続コードを消せませんでした。');
+  refresh(cleared ? undefined : '接続コードを消せませんでした。');
 });
 window.addEventListener('planetes:start', () => {
   started = true;

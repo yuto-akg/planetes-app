@@ -1,4 +1,4 @@
-import { beginCompass } from './compass-ui.js?v=ui2-5';
+import { beginCompass } from './compass-ui.js?v=ui3-1';
 
 const splash = document.getElementById('startup');
 const main = document.querySelector('main');

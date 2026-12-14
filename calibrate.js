@@ -1,6 +1,6 @@
 // Mark 1 の目視校正。実物の目印を見ながら指令値を微調整し、合った位置を記録して原点・回転倍率を算出する。
 // 送信は mqtt-link.js の手動送信（最大 5 回/秒）を使う。連動（自動送信）中は使えない。
-import { hw } from './mqtt-link.js?v=ui2-7';
+import { hw } from './mqtt-link.js?v=ui3-1';
 import * as N from './nav-mapping.js?v=nav3-std1';
 import * as D from './dial-mapping.js';
 import * as C from './calib-store.js?v=nav3-std1';
@@ -13,7 +13,6 @@ const STEPS = [0.25, 0.5, 1, 2];
 const byId = (id) => document.getElementById(id);
 const el = {
   dialog: byId('cal-dialog'), title: byId('cal-title'), open: byId('nav-calibrate'), close: byId('cal-close'),
-  settingsDialog: byId('settings-dialog'),
   state: byId('cal-state'), stop: byId('cal-stop'),
   route: byId('cal-route'), angles: [...document.querySelectorAll('#cal-dialog button[data-angle]')],
   minus: byId('cal-minus'), plus: byId('cal-plus'), step: byId('cal-step'),
@@ -261,7 +260,7 @@ function stopAll(note) {
 function render() {
   const ready = hw.isReady();
   const conn = hw.isConnected();
-  setText(el.state, !conn ? '未接続：設定の「ハードウェア連動」で接続してください。'
+  setText(el.state, !conn ? '未接続：「デバイス」の画面でつないでください。'
     : !ready ? '針の連動中：校正を始めると連動を止めます。'
       : test ? '確認テスト中' : '接続済み · 校正できます');
   const busy = Boolean(test);
@@ -299,8 +298,7 @@ el.open.addEventListener('click', () => {
   el.piecewise.checked = Boolean(saved.usePiecewise);
   cmd = null; est = null; target = null; centered = false; invertOverride = null;
   hw.stopTracking();
-  closeSheet(el.settingsDialog);
-  setTimeout(() => openSheet(el.dialog, el.title), 240);
+  openSheet(el.dialog, el.title);
   refit();
 });
 el.close.addEventListener('click', () => {

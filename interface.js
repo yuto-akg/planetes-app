@@ -1,80 +1,49 @@
-import { openSheet, closeSheet, enableSheetDrag, keepFieldsVisible } from './sheet.js?v=ui1-8-full1';
+import { closeSheet } from './sheet.js?v=ui1-8-full1';
+import { openTab, openSub } from './tabs.js?v=ui3-1';
 
 const byId = id => document.getElementById(id);
-const spots = byId('spots-dialog');
-const settings = byId('settings-dialog');
-const developer = byId('developer');
-const openSpots = byId('open-spots');
-const closeSpots = byId('close-spots');
 
-function showSpots(view = 'options') {
-  if (spots.open) return;
-  spots.dispatchEvent(new CustomEvent('planetes:open', { detail: view }));
-  openSheet(spots, byId('spots-title'));
-}
+// コンパスの目的地名を押すと、スポットの画面へ移る。
+byId('open-spots').addEventListener('click', () => openTab('spots'));
 
-openSpots.addEventListener('click', () => showSpots());
-byId('open-settings').addEventListener('click', () => openSheet(settings, byId('settings-title')));
-byId('close-settings').addEventListener('click', () => closeSheet(settings));
-byId('manage-spots').addEventListener('click', () => {
-  settings.close();
-  settings.classList.remove('sheet-visible');
-  showSpots('favorites');
+// 接続コードの入力画面は、外側を押しても閉じる。
+const connect = byId('connect-dialog');
+connect.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeSheet(connect);
 });
-for (const dialog of [spots, settings, byId('connect-dialog')]) {
-  dialog.addEventListener('cancel', event => {
-    event.preventDefault();
-    closeSheet(dialog);
-  });
-  let outsideDown = false;
-  const outside = event => {
-    const rect = dialog.getBoundingClientRect();
-    return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right ||
-      event.clientY < rect.top || event.clientY > rect.bottom);
-  };
-  dialog.addEventListener('pointerdown', event => { outsideDown = outside(event); });
-  dialog.addEventListener('click', event => {
-    if (outsideDown && outside(event)) closeSheet(dialog);
-    outsideDown = false;
-  });
-}
-
-enableSheetDrag(spots, closeSpots);
-keepFieldsVisible(spots);
-let swipeStart;
-openSpots.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
-  swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  openSpots.setPointerCapture(event.pointerId);
+let outsideDown = false;
+const outside = event => {
+  const rect = connect.getBoundingClientRect();
+  return event.target === connect && (event.clientX < rect.left || event.clientX > rect.right ||
+    event.clientY < rect.top || event.clientY > rect.bottom);
+};
+connect.addEventListener('pointerdown', event => { outsideDown = outside(event); });
+connect.addEventListener('click', event => {
+  if (outsideDown && outside(event)) closeSheet(connect);
+  outsideDown = false;
 });
-openSpots.addEventListener('pointerup', event => {
-  if (swipeStart?.id !== event.pointerId) return;
-  const vertical = swipeStart.y - event.clientY;
-  if (vertical >= 35 && vertical > Math.abs(swipeStart.x - event.clientX)) showSpots();
-  swipeStart = null;
-});
-openSpots.addEventListener('pointercancel', () => { swipeStart = null; });
 
 // 開発者モード：バージョンを3秒長押しすると開く（連打は画面が拡大されて押しにくいため）。
 const developerHoldMs = 3000;
 const version = byId('app-version');
-const versionText = version.textContent;
+const versionLabel = byId('version-label');
+const versionText = versionLabel.textContent;
 let holdTimer = null;
 let holdStart;
 function cancelHold() {
   clearTimeout(holdTimer);
   holdTimer = null;
-  version.textContent = versionText;
+  versionLabel.textContent = versionText;
 }
 version.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0 || !developer.hidden) return;
+  if (!event.isPrimary || event.button !== 0) return;
   cancelHold();
   holdStart = { x: event.clientX, y: event.clientY };
-  version.textContent = 'そのまま長押し…';
+  versionLabel.textContent = 'そのまま長押し…';
   holdTimer = setTimeout(() => {
     cancelHold();
-    developer.hidden = false;
-    developer.scrollIntoView({ block: 'start' });
+    openSub('developer');
   }, developerHoldMs);
 });
 version.addEventListener('pointermove', event => {
@@ -85,14 +54,17 @@ for (const type of ['pointerup', 'pointercancel', 'pointerleave']) version.addEv
 version.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
 version.addEventListener('contextmenu', event => event.preventDefault());
 version.addEventListener('selectstart', event => event.preventDefault());
-byId('disable-developer').addEventListener('click', () => {
-  developer.hidden = true;
-  const mode = byId('correction-mode');
-  mode.value = 'auto';
-  mode.dispatchEvent(new Event('change'));
-  byId('app-version').focus();
+// 開発者モードを離れたら、検証用の手動補正は自動に戻す。
+let developerOpen = false;
+window.addEventListener('planetes:page', event => {
+  const open = event.detail.sub === 'developer';
+  if (developerOpen && !open) {
+    const mode = byId('correction-mode');
+    mode.value = 'auto';
+    mode.dispatchEvent(new Event('change'));
+  }
+  developerOpen = open;
 });
-settings.addEventListener('close', cancelHold);
 
 let errors = [];
 function recordError(message) {
