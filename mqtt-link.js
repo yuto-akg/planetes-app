@@ -265,7 +265,10 @@ function connect(entered) {
   clearTimeout(retryTimer);
   retryTimer = null;
   if (typeof window.mqtt?.connect !== 'function') {
-    refresh('MQTT.jsを読み込めていません。');
+    const note = '通信の準備ができませんでした。アプリを一度閉じて、開き直してください。';
+    refresh(note);
+    setText(ui.message, note);
+    ui.message.dataset.error = 'true';
     return;
   }
   const password = entered ?? loadCode();

@@ -31,6 +31,7 @@ button {
   border-radius: 10px;
   padding: 8px 12px;
   cursor: pointer;
+  touch-action: manipulation;   /* 続けて押しても画面を拡大しない */
   -webkit-tap-highlight-color: transparent;
 }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #e1e1e5; outline-offset: 2px; }
@@ -269,6 +270,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
 .mqtt-field { color: var(--muted); font-size: .9rem; }
 #mqtt-status[data-error="true"] { color: var(--accent); }
 #mqtt-last { overflow-wrap: anywhere; font-size: .85rem; }
+/* 長押しで文字が選択されないようにする（まわりの文字も） */
+button, .setting:has(> #app-version) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#app-version { touch-action: none; }
 /* 本体とつなぐ */
 #hw-connect { margin-top: 10px; padding-inline: 18px; border: 1px solid #46464b; border-radius: 22px; font-size: .95rem; }
 #mqtt-summary { margin: 8px auto 0; max-width: 27em; }

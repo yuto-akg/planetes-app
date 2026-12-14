@@ -55,19 +55,44 @@ openSpots.addEventListener('pointerup', event => {
 });
 openSpots.addEventListener('pointercancel', () => { swipeStart = null; });
 
-let taps = 0;
-byId('app-version').addEventListener('click', () => {
-  if (++taps === 7) developer.hidden = false;
+// 開発者モード：バージョンを3秒長押しすると開く（連打は画面が拡大されて押しにくいため）。
+const developerHoldMs = 3000;
+const version = byId('app-version');
+const versionText = version.textContent;
+let holdTimer = null;
+let holdStart;
+function cancelHold() {
+  clearTimeout(holdTimer);
+  holdTimer = null;
+  version.textContent = versionText;
+}
+version.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || !developer.hidden) return;
+  cancelHold();
+  holdStart = { x: event.clientX, y: event.clientY };
+  version.textContent = 'そのまま長押し…';
+  holdTimer = setTimeout(() => {
+    cancelHold();
+    developer.hidden = false;
+    developer.scrollIntoView({ block: 'start' });
+  }, developerHoldMs);
 });
+version.addEventListener('pointermove', event => {
+  if (holdTimer !== null && Math.hypot(event.clientX - holdStart.x, event.clientY - holdStart.y) > 12) cancelHold();
+});
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) version.addEventListener(type, cancelHold);
+// iPhone の長押し（文字の選択・拡大鏡・メニュー）に取られないよう、押した時点で標準の動作を止める。
+version.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+version.addEventListener('contextmenu', event => event.preventDefault());
+version.addEventListener('selectstart', event => event.preventDefault());
 byId('disable-developer').addEventListener('click', () => {
-  taps = 0;
   developer.hidden = true;
   const mode = byId('correction-mode');
   mode.value = 'auto';
   mode.dispatchEvent(new Event('change'));
   byId('app-version').focus();
 });
-settings.addEventListener('close', () => { taps = 0; });
+settings.addEventListener('close', cancelHold);
 
 let errors = [];
 function recordError(message) {
