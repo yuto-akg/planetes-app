@@ -39,7 +39,7 @@ let model;
 let modelLoading = false;
 let modelError = '';
 let cachedCorrection;
-const build = 'ui3-2';
+const build = 'ui3-3';
 let startupComplete = false;
 const levelDisc = byId('level-disc');
 const destinationPicker = byId('open-spots');

@@ -161,3 +161,27 @@ main[data-sub="search"] .tabbar { display: none; }
 .developer h4 { margin: 24px 0 6px; font-size: 1rem; }
 .developer > h4:first-child { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .sub { animation: none; } .tabbar::before { transition: none; } }
+
+/* デバイスを選ぶ：Mark 1 と Captured Bug */
+.device-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.device-choice button { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px 6px 6px; border-radius: 18px; background: #1c1c1f; color: var(--muted); font-size: .94rem; font-weight: 650; text-align: left; line-height: 1.25; }
+.device-choice [aria-pressed="true"] { color: #fff; box-shadow: inset 0 0 0 2px #fff; }
+.device-choice img { flex: none; width: 52px; height: 46px; border-radius: 12px; object-fit: cover; }
+[data-for-device] > .device-card + .swatches { margin-top: 12px; }
+.bug-card { padding-block: 0; background: #000; }
+.bug-picture { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+.bug-kind { color: #c9c9cf; font-size: 1rem; }
+
+/* Captured Bug の全画面：スマホの画面そのものが器になるので、枠も影もつけない */
+.bug-screen { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #000; color: #1b1c1f; touch-action: none; }
+.bug-screen::backdrop { background: #000; }
+.bug-screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bug-close, .bug-text { transition: opacity .5s; }
+.bug-close { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 12px); left: 12px; width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .72); color: #1b1c1f; }
+.bug-close:focus-visible { outline-color: #1b1c1f; }
+/* 黒い山はふちに、待っている間は真ん中に来るので、その間に置く */
+.bug-text { position: absolute; top: 25%; left: 66px; right: 66px; text-align: center; pointer-events: none; }
+.bug-text b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.38rem; font-weight: 650; line-height: 1.35; }
+.bug-text span { color: #55585f; font-variant-numeric: tabular-nums; }
+.bug-text p { margin-top: 10px; color: #3b3e44; font-size: .94rem; }
+.is-quiet .bug-close, .is-quiet .bug-text { opacity: 0; }

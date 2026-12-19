@@ -1,7 +1,7 @@
 import { createLocationTracker } from './location.js?v=ui1-2';
 import { updatePosition, showPositionError } from './navigation-ui.js';
 import { formatDms, formatMeters } from './position-display.js?v=ui1-2';
-import { updatePlaceName } from './place-name.js?v=ui3-2';
+import { updatePlaceName } from './place-name.js?v=ui3-3';
 
 const byId = id => document.getElementById(id);
 const once = byId('once');

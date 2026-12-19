@@ -4,8 +4,8 @@ import { updateDestination } from './navigation-ui.js';
 import { parseCoordinate } from './coordinates.js?v=ui1-coordinates2';
 import { parseDestinationInput } from './destination-input.js?v=ui1-6';
 import { calculateNavigation } from './navigation.js';
-import { searchPlaces, normalizeName, roughMeters } from './place-search.js?v=ui3-2';
-import { openTab } from './tabs.js?v=ui3-2';
+import { searchPlaces, normalizeName, roughMeters } from './place-search.js?v=ui3-3';
+import { openTab } from './tabs.js?v=ui3-3';
 import { openSheet, closeSheet, keepFieldsVisible } from './sheet.js?v=ui1-8-full1';
 
 const byId = id => document.getElementById(id);
