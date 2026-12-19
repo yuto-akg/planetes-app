@@ -2,7 +2,7 @@
 // 見た目は PLANETES_Preview の UI案34 と同じ（2026-12-19 に決定）。ここでは描くだけで、方位は device-choice.js から受け取る。
 //
 // 長さの単位：画面の短い辺の半分が 1 / SIZE。SIZE を小さくすると、形の比率を変えずに全体が小さくなる。
-const SIZE = 0.8;
+const SIZE = 0.95;
 const CORNER = 0.16; // 画面の角の丸み
 // 決めた割合（2026-12-19）：砂嵐の広がり280・濃さ60・山の高さ100・粘り気20・ばらけ40
 const SPREAD = 2.8;
@@ -145,7 +145,8 @@ function makeGust() {
   return gust.map(value => value * f);
 }
 
-// tallTop：上のふちが iPhone の時計の帯に隠れるときは true。上へ向かうときだけ大きくして、帯の下に見えるようにする
+// 上と下へ向かうときは山を大きくして、時計の帯や下のタブに隠れないようにする。
+// tallTop：上のふちが iPhone の時計の帯に隠れるときは true
 export function createBug(canvas, onProblem, tallTop = () => false) {
   const gl = canvas.getContext('webgl', { antialias: false });
   if (!gl) throw new Error('このブラウザでは表示できません（WebGL が使えません）。');
@@ -195,15 +196,15 @@ export function createBug(canvas, onProblem, tallTop = () => false) {
     X[i] = r * Math.cos(w); Y[i] = r * Math.sin(w);
   }
   const tooth = u => 1 + .16 * (Math.pow(Math.abs(Math.cos(u * 10.5 + .345)), 5) * 2 - .6) * (1 - .5 * u * u);
-  let grow = 0, wide = 0, tall = 0; // grow：上向きのときの大きさ（0〜1）
+  let grow = 0, wide = 0, tall = 0; // grow：上向き・下向きのときの大きさ（0〜1）
   function step(dt) {
     clock += dt;
     const n = [Math.sin(azimuth), Math.cos(azimuth)], t = clock;
     aim += ((found ? 1 : 0) - aim) * (1 - Math.exp(-dt * 4));
-    const up = found && raised ? Math.max(0, n[1] * 2 - 1) : 0;
+    const up = !found ? 0 : Math.max(0, Math.abs(n[1]) * 2 - 1) * (n[1] < 0 ? .85 : raised ? 1 : .5);
     grow += (up - grow) * (1 - Math.exp(-dt * 5));
     if (Math.abs(up - grow) < .002) grow = up;
-    wide = (.36 + .26 * LOOSE) * (1 + .3 * grow); tall = .2 * (1 + 1.1 * grow);
+    wide = (.36 + .26 * LOOSE) * (1 + .3 * grow); tall = .2 * (1 + 1.4 * grow);
     contact(n);
     const turn = Math.hypot(n[0] - last[0], n[1] - last[1]);
     if (turn > .5) { if (n[0] * last[0] + n[1] * last[1] < 0) flip = -flip; jumps++; split = Math.min(1, turn * .6); }
@@ -422,7 +423,7 @@ export function createBug(canvas, onProblem, tallTop = () => false) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(P.wet.p);
-    gl.uniform2f(P.wet.A, AX, AY); gl.uniform1f(P.wet.K, 1 + 2.2 * grow);
+    gl.uniform2f(P.wet.A, AX, AY); gl.uniform1f(P.wet.K, 1 + 2.6 * grow);
     points(grainBuffer, STRIDE, WET);
     // ② 引きのばされる糸
     if (fine && calm <= 6) {

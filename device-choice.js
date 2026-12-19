@@ -30,7 +30,7 @@ async function load() {
   loading = true;
   try {
     // 描くプログラムは、初めて使うときに読み込む。
-    const { createBug } = await import('./captured-bug.js?v=ui3-5');
+    const { createBug } = await import('./captured-bug.js?v=ui3-5b');
     bug = createBug(canvas, text => { note.textContent = text; }, underClock);
     bug.point(pointer.angle);
     update();
