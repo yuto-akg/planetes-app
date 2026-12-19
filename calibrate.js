@@ -1,6 +1,6 @@
 // Mark 1 の目視校正。実物の目印を見ながら指令値を微調整し、合った位置を記録して原点・回転倍率を算出する。
 // 送信は mqtt-link.js の手動送信（最大 5 回/秒）を使う。連動（自動送信）中は使えない。
-import { hw } from './mqtt-link.js?v=ui3-4';
+import { hw } from './mqtt-link.js?v=ui3-5';
 import * as N from './nav-mapping.js?v=nav3-std1';
 import * as D from './dial-mapping.js';
 import * as C from './calib-store.js?v=nav3-std1';

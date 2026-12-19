@@ -1,5 +1,5 @@
 import { closeSheet } from './sheet.js?v=ui1-8-full1';
-import { openTab, openSub } from './tabs.js?v=ui3-4';
+import { openTab, openSub } from './tabs.js?v=ui3-5';
 
 const byId = id => document.getElementById(id);
 

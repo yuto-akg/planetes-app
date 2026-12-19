@@ -26,7 +26,7 @@ float wall(vec2 p) { vec2 j = float(${CORNER}) - (H - abs(p)); return float(${CO
 const FULL = 'attribute vec2 p; varying vec2 uv; void main() { uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }';
 
 // 液体の濃さを集める
-const WET_VS = 'attribute vec4 p; attribute vec3 q; uniform vec2 A; varying float d; void main() { gl_Position = vec4(p.xy * A, 0., 1.); gl_PointSize = 25.; d = q.z; }';
+const WET_VS = 'attribute vec4 p; attribute vec3 q; uniform vec2 A; uniform float K; varying float d; void main() { gl_Position = vec4(p.xy * A, 0., 1.); gl_PointSize = 25.; d = q.z * K; }';
 const WET_FS = 'precision highp float; varying float d; void main() { vec2 c = gl_PointCoord * 2. - 1.; float f = max(0., 1. - dot(c, c)); gl_FragColor = vec4(f * f * .0235 * d); }';
 
 // 磁性流体の粘り気：うしろに引きのばされ、表面張力で細くなり、くびれて切れる。S 前の糸、J 今の液体
@@ -44,6 +44,7 @@ void main() {
   vec2 b = N * A * .5; float raw = texture2D(J, uv).r;
   for (int i = 1; i < 12; i++) { float h = float(i) / 11.; raw = max(raw, texture2D(J, uv + b * L * h).r * (1. - .25 * h)); }
   float d = mix(smoothstep(.44, .58, texture2D(J, uv).r), smoothstep(.0, .22, raw - mix(2.0, 1.15, V)), F);
+  k -= dt * 8. * (1. - F) * (1. - d); // 着いたあとは、山の外に糸を残さない
   gl_FragColor = vec4(max(k, d), mix(min(age, 4.), mix(.75, 0., F), d), 0., 1.);
 }`;
 
@@ -144,12 +145,13 @@ function makeGust() {
   return gust.map(value => value * f);
 }
 
-export function createBug(canvas, onProblem) {
+// tallTop：上のふちが iPhone の時計の帯に隠れるときは true。上へ向かうときだけ大きくして、帯の下に見えるようにする
+export function createBug(canvas, onProblem, tallTop = () => false) {
   const gl = canvas.getContext('webgl', { antialias: false });
   if (!gl) throw new Error('このブラウザでは表示できません（WebGL が使えません）。');
 
   // ── 画面の形 ──
-  let HX = 1, HY = 1, AX = 1, AY = 1, scale = 1, FW = 0, FH = 0;
+  let raised = false, HX = 1, HY = 1, AX = 1, AY = 1, scale = 1, FW = 0, FH = 0;
   const hit = [0, 0, 0, 0, 0]; // 一番近い壁までの距離、内側の向き、壁の上の場所
   function wallAt(x, y) {
     const qx = Math.abs(x) - HX + CORNER, qy = Math.abs(y) - HY + CORNER, ax = x < 0 ? 1 : -1, ay = y < 0 ? 1 : -1;
@@ -193,18 +195,22 @@ export function createBug(canvas, onProblem) {
     X[i] = r * Math.cos(w); Y[i] = r * Math.sin(w);
   }
   const tooth = u => 1 + .16 * (Math.pow(Math.abs(Math.cos(u * 10.5 + .345)), 5) * 2 - .6) * (1 - .5 * u * u);
-  const wide = .36 + .26 * LOOSE, tall = .2;
+  let grow = 0, wide = 0, tall = 0; // grow：上向きのときの大きさ（0〜1）
   function step(dt) {
     clock += dt;
     const n = [Math.sin(azimuth), Math.cos(azimuth)], t = clock;
     aim += ((found ? 1 : 0) - aim) * (1 - Math.exp(-dt * 4));
+    const up = found && raised ? Math.max(0, n[1] * 2 - 1) : 0;
+    grow += (up - grow) * (1 - Math.exp(-dt * 5));
+    if (Math.abs(up - grow) < .002) grow = up;
+    wide = (.36 + .26 * LOOSE) * (1 + .3 * grow); tall = .2 * (1 + 1.1 * grow);
     contact(n);
     const turn = Math.hypot(n[0] - last[0], n[1] - last[1]);
     if (turn > .5) { if (n[0] * last[0] + n[1] * last[1] < 0) flip = -flip; jumps++; split = Math.min(1, turn * .6); }
     last = n;
     split *= Math.exp(-dt * 1.7);
     const drag = Math.exp(-dt * 9), lean = Math.atan2(n[1], n[0]);
-    const key = aim > .998 ? [azimuth, HX, HY, flip].join() : '', still = key !== '' && key === seatKey;
+    const key = aim > .998 ? [azimuth, HX, HY, flip, grow].join() : '', still = key !== '' && key === seatKey;
     seatKey = key;
     for (let i = 0; i < GRAINS; i++) {
       const a = A[i], b = B[i], c = C[i], wet = i < WET, o = i * STRIDE, seat = i * 6;
@@ -352,7 +358,7 @@ export function createBug(canvas, onProblem) {
     fine = Boolean(half && gl.getExtension('OES_texture_half_float_linear') && gl.getExtension('EXT_color_buffer_half_float'));
     types = fine ? [half.HALF_FLOAT_OES, gl.UNSIGNED_BYTE] : [gl.UNSIGNED_BYTE];
     P = {
-      wet: program(WET_VS, WET_FS, ['A']),
+      wet: program(WET_VS, WET_FS, ['A', 'K']),
       body: program(FULL, BODY_FS, ['I', 'S', 'Z', 'A', 'H', 'O', 'U', 'W']),
       bar: program(BAR_VS, BAR_FS, ['S', 'A', 'I']),
       sand: program(SAND_VS, SAND_FS, ['A', 'H', 'S', 'D']),
@@ -368,6 +374,7 @@ export function createBug(canvas, onProblem) {
   }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
+    raised = tallTop();
     if (!w || !h) return;
     const dpr = Math.min(2, Math.max(devicePixelRatio || 1, 1), 2600 / Math.max(w, h)), s = Math.min(w, h) * SIZE;
     const width = Math.round(w * dpr), height = Math.round(h * dpr);
@@ -415,7 +422,7 @@ export function createBug(canvas, onProblem) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.useProgram(P.wet.p);
-    gl.uniform2f(P.wet.A, AX, AY);
+    gl.uniform2f(P.wet.A, AX, AY); gl.uniform1f(P.wet.K, 1 + 2.2 * grow);
     points(grainBuffer, STRIDE, WET);
     // ② 引きのばされる糸
     if (fine && calm <= 6) {

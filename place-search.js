@@ -2,7 +2,7 @@
 // Nominatim の利用規約（https://operations.osmfoundation.org/policies/nominatim/）に合わせ、
 // 「検索」を押したときだけ、1秒に1回までにする。入力中の候補表示には使わない（禁止されている）。
 // 国土地理院の検索は公式に保証された窓口ではないので、使えないときは OpenStreetMap だけで続ける。
-import { prefectures } from './place-name.js?v=ui3-4';
+import { prefectures } from './place-name.js?v=ui3-5';
 
 const OSM = 'https://nominatim.openstreetmap.org/search';
 const GSI = 'https://msearch.gsi.go.jp/address-search/AddressSearch';

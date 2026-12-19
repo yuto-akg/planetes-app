@@ -1,8 +1,8 @@
 // 「デバイスを選ぶ」：Mark 1（本体）と Captured Bug（画面の中のデバイス）の切り替え。
 // Captured Bug を選ぶと、メイン画面のコンパスの代わりに出る。目的地の名前・距離・下のタブは、コンパスのときと同じものを使う。
 // 向きもコンパスと同じ「正面から見た目的地の向き」を渡すだけで、Mark 1 の通信や校正には触らない。
-import { createPointer } from './bug-pointer.js?v=ui3-4';
-import { openTab } from './tabs.js?v=ui3-4';
+import { createPointer } from './bug-pointer.js?v=ui3-5';
+import { safeTop } from './screen-height.js?v=ui3-5';
 
 const KEY = 'planetes-device-v1';
 const byId = id => document.getElementById(id);
@@ -19,6 +19,8 @@ let started = false;
 let bug = null;
 let loading = false;
 
+// iPhone は時計の帯をぼかすので、その裏まで描いているときは、上へ向かう砂を大きくして帯の下に見えるようにする。
+const underClock = () => safeTop() > 0;
 const pointer = createPointer(angle => bug?.point(angle));
 window.addEventListener('planetes:needle', event => pointer.update(event.detail.angle));
 
@@ -28,8 +30,8 @@ async function load() {
   loading = true;
   try {
     // 描くプログラムは、初めて使うときに読み込む。
-    const { createBug } = await import('./captured-bug.js?v=ui3-4');
-    bug = createBug(canvas, text => { note.textContent = text; });
+    const { createBug } = await import('./captured-bug.js?v=ui3-5');
+    bug = createBug(canvas, text => { note.textContent = text; }, underClock);
     bug.point(pointer.angle);
     update();
   } catch (error) {
@@ -59,7 +61,6 @@ for (const button of choices) button.addEventListener('click', () => {
   // Mark 1 の CG は見えているときだけ描かれるので、描き直しを頼む（device-look.js）。
   window.dispatchEvent(new CustomEvent('planetes:page', { detail: { page: main.dataset.view, sub: main.dataset.sub || null } }));
 });
-for (const button of document.querySelectorAll('[data-open-bug]')) button.addEventListener('click', () => openTab('compass'));
 window.addEventListener('planetes:hw-state', event => {
   connected = Boolean(event.detail.connected);
   show();

@@ -1,6 +1,7 @@
 /* 画面の組み立て：4つの画面、1段奥の画面、下のタブ（インスタグラム風） */
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-main { position: relative; width: min(100%, 530px); height: 100dvh; margin: 0 auto; overflow: hidden; }
+html, body { height: var(--app-height, 100%); overflow: hidden; overscroll-behavior: none; }
+main { position: relative; width: min(100%, 530px); height: var(--app-height, 100dvh); margin: 0 auto; overflow: hidden; }
+.safe-top { position: fixed; top: 0; width: 0; height: env(safe-area-inset-top); visibility: hidden; pointer-events: none; }
 .page {
   --side: max(18px, env(safe-area-inset-left));
   position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: #000;
