@@ -48,7 +48,7 @@ void main() {
 }`;
 
 // 背景と体。液体・糸・山を1枚の面として描くので、飛んでいる間も着いたあとも質感が同じ
-const BODY_FS = `precision highp float; varying vec2 uv; uniform sampler2D I, S, Z; uniform vec2 A, H, O; uniform float U, W; ${NOISE} ${CORNERED}
+const BODY_FS = `precision highp float; varying vec2 uv; uniform sampler2D I, S, Z; uniform vec2 A, H, O; uniform float U, W; ${NOISE}
 const vec3 SUN = vec3(-.45, .62, .64);
 float q(vec2 o) { return texture2D(I, uv + o * A * .5).r; }
 float k(vec2 o) { return U > .5 ? texture2D(S, uv + o * A * .5).r : 0.; }
@@ -84,7 +84,7 @@ void main() {
     float e = .010; vec2 g = vec2(tall(vec2(e, 0.)) - tall(vec2(-e, 0.)), tall(vec2(0., e)) - tall(vec2(0., -e))) / (2. * e);
     col = mix(col, skin(normalize(vec3(-g * .13, 1.)), c), body);
   }
-  gl_FragColor = vec4(col * smoothstep(-.0028, .0028, wall(p)), 1.);
+  gl_FragColor = vec4(col, 1.);
 }`;
 
 // 砂鉄の1本ずつ：丸い棒として光を当てる
